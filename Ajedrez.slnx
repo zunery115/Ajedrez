@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Ajedrez/Ajedrez.vcxproj" Id="a883f39a-9822-4aca-aa02-b247739d560f" />
+</Solution>
