@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <format>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -16,40 +17,35 @@ using std::string;
 using std::cout;
 using std::endl;
 using std::ostream;
+using std::format;
 
-// ============================================================
-// POSICION
-// Una casilla del tablero
-// ============================================================
+// posicion de una casilla
 class Posicion {
 public:
-    int fila;   // de 0 a 7 (0 arriba, 7 abajo)
-    int col;    // de 0 a 7 (0 = a, 7 = h)
+    int fila;
+    int col;
 
     explicit Posicion(int f = -1, int c = -1) : fila(f), col(c) {}
 
-    // ¿Está dentro del tablero?
     bool esValida() const { return fila >= 0 && fila < 8 && col >= 0 && col < 8; }
 
-    // Convierte a notación tipo "e4"
     string aNotacion() const {
         if (!esValida()) return "??";
         return string(1, 'a' + col) + std::to_string(8 - fila);
     }
 
-    // Convierte "e2" a una Posicion
     static Posicion desdeNotacion(const string& s) {
         if (s.size() < 2) return Posicion();
-        char colc = std::tolower(s[0]);
-        char filc = s[1];
-        if (colc < 'a' || colc > 'h' || filc < '1' || filc > '8') return Posicion();
-        int col = colc - 'a';
-        int fila = 8 - (filc - '0');
-        return Posicion(fila, col);
+        char letra = std::tolower(s[0]);
+        char num = s[1];
+        if (letra < 'a' || letra > 'h' || num < '1' || num > '8') return Posicion();
+        int columna = letra - 'a';
+        int fila = 8 - (num - '0');
+        return Posicion(fila, columna);
     }
 
-    bool operator==(const Posicion& o) const { return fila == o.fila && col == o.col; }
-    bool operator!=(const Posicion& o) const { return !(*this == o); }
+    bool operator==(const Posicion& otra) const { return fila == otra.fila && col == otra.col; }
+    bool operator!=(const Posicion& otra) const { return !(*this == otra); }
     Posicion operator+(const std::pair<int, int>& d) const { return Posicion(fila + d.first, col + d.second); }
 
     friend ostream& operator<<(ostream& os, const Posicion& p) {
@@ -57,20 +53,16 @@ public:
     }
 };
 
-// Color de las piezas
 enum class Color { Blanco, Negro };
 
-class Tablero; // para que las piezas conozcan el tablero
+class Tablero;
 
-// ============================================================
-// PIEZA (clase base)
-// Todas las piezas heredan de aquí
-// ============================================================
+// clase base de las piezas
 class Pieza {
 protected:
     Color color_;
     Posicion pos_;
-    bool seMovio_ = false;  // para saber si el peón ya se movió
+    bool yaSeMovio = false;
 
 public:
     explicit Pieza(Color c, Posicion p) : color_(c), pos_(p) {}
@@ -78,26 +70,23 @@ public:
 
     Color color() const { return color_; }
     Posicion posicion() const { return pos_; }
-    void setPosicion(Posicion p) { pos_ = p; seMovio_ = true; }
-    bool seMovio() const { return seMovio_; }
+    void setPosicion(Posicion p) { pos_ = p; yaSeMovio = true; }
+    bool seMovio() const { return yaSeMovio; }
 
     virtual string simbolo() const = 0;
     virtual string nombre() const = 0;
-    virtual bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const = 0;
+    virtual bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const = 0;
 
     static int piezasVivas;
 };
 int Pieza::piezasVivas = 0;
 
-// ============================================================
-// LAS 6 PIEZAS
-// ============================================================
 class Peon : public Pieza {
 public:
     Peon(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♙" : "♟"; }
     string nombre() const override { return "Peon"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
 class Torre : public Pieza {
@@ -105,7 +94,7 @@ public:
     Torre(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♖" : "♜"; }
     string nombre() const override { return "Torre"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
 class Caballo : public Pieza {
@@ -113,7 +102,7 @@ public:
     Caballo(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♘" : "♞"; }
     string nombre() const override { return "Caballo"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
 class Alfil : public Pieza {
@@ -121,7 +110,7 @@ public:
     Alfil(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♗" : "♝"; }
     string nombre() const override { return "Alfil"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
 class Reina : public Pieza {
@@ -129,7 +118,7 @@ public:
     Reina(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♕" : "♛"; }
     string nombre() const override { return "Reina"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
 class Rey : public Pieza {
@@ -137,79 +126,75 @@ public:
     Rey(Color c, Posicion p) : Pieza(c, p) {}
     string simbolo() const override { return color_ == Color::Blanco ? "♔" : "♚"; }
     string nombre() const override { return "Rey"; }
-    bool movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const override;
+    bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
-// ============================================================
-// TABLERO
-// Guarda las 64 casillas y las piezas
-// ============================================================
+// el tablero
 class Tablero {
 private:
-    std::array<std::array<std::unique_ptr<Pieza>, 8>, 8> casillas_;
+    std::array<std::array<std::unique_ptr<Pieza>, 8>, 8> casillas;
 
 public:
     Tablero() = default;
 
-    // Pone las 32 piezas en su lugar inicial
     void inicializar() {
-        for (auto& fila : casillas_)
-            for (auto& c : fila)
-                c.reset();
+        for (auto& fila : casillas)
+            for (auto& casilla : fila)
+                casilla.reset();
 
-        // Peones
+        // peones
         for (int c = 0; c < 8; ++c) {
-            casillas_[1][c] = std::make_unique<Peon>(Color::Negro, Posicion(1, c));
-            casillas_[6][c] = std::make_unique<Peon>(Color::Blanco, Posicion(6, c));
+            casillas[1][c] = std::make_unique<Peon>(Color::Negro, Posicion(1, c));
+            casillas[6][c] = std::make_unique<Peon>(Color::Blanco, Posicion(6, c));
         }
 
-        // Piezas negras (arriba)
-        casillas_[0][0] = std::make_unique<Torre>(Color::Negro, Posicion(0, 0));
-        casillas_[0][1] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 1));
-        casillas_[0][2] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 2));
-        casillas_[0][3] = std::make_unique<Reina>(Color::Negro, Posicion(0, 3));
-        casillas_[0][4] = std::make_unique<Rey>(Color::Negro, Posicion(0, 4));
-        casillas_[0][5] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 5));
-        casillas_[0][6] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 6));
-        casillas_[0][7] = std::make_unique<Torre>(Color::Negro, Posicion(0, 7));
+        // negras arriba
+        casillas[0][0] = std::make_unique<Torre>(Color::Negro, Posicion(0, 0));
+        casillas[0][1] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 1));
+        casillas[0][2] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 2));
+        casillas[0][3] = std::make_unique<Reina>(Color::Negro, Posicion(0, 3));
+        casillas[0][4] = std::make_unique<Rey>(Color::Negro, Posicion(0, 4));
+        casillas[0][5] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 5));
+        casillas[0][6] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 6));
+        casillas[0][7] = std::make_unique<Torre>(Color::Negro, Posicion(0, 7));
 
-        // Piezas blancas (abajo)
-        casillas_[7][0] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 0));
-        casillas_[7][1] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 1));
-        casillas_[7][2] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 2));
-        casillas_[7][3] = std::make_unique<Reina>(Color::Blanco, Posicion(7, 3));
-        casillas_[7][4] = std::make_unique<Rey>(Color::Blanco, Posicion(7, 4));
-        casillas_[7][5] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 5));
-        casillas_[7][6] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 6));
-        casillas_[7][7] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 7));
+        // blancas abajo
+        casillas[7][0] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 0));
+        casillas[7][1] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 1));
+        casillas[7][2] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 2));
+        casillas[7][3] = std::make_unique<Reina>(Color::Blanco, Posicion(7, 3));
+        casillas[7][4] = std::make_unique<Rey>(Color::Blanco, Posicion(7, 4));
+        casillas[7][5] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 5));
+        casillas[7][6] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 6));
+        casillas[7][7] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 7));
 
         Pieza::piezasVivas = 32;
     }
 
     bool hayPieza(Posicion p) const {
         if (!p.esValida()) return false;
-        return casillas_[p.fila][p.col] != nullptr;
+        return casillas[p.fila][p.col] != nullptr;
     }
 
     Color colorEn(Posicion p) const {
-        return casillas_[p.fila][p.col]->color();
+        return casillas[p.fila][p.col]->color();
     }
 
     Pieza* piezaEn(Posicion p) const {
-        return casillas_[p.fila][p.col].get();
+        return casillas[p.fila][p.col].get();
     }
 
-    // Revisa si hay piezas en el camino (torre, alfil, reina)
-    bool caminoLibre(Posicion origen, Posicion destino) const {
-        int df = destino.fila - origen.fila;
-        int dc = destino.col - origen.col;
-        int stepF = (df == 0) ? 0 : (df > 0 ? 1 : -1);
-        int stepC = (dc == 0) ? 0 : (dc > 0 ? 1 : -1);
+    // mira si el camino esta libre
+    bool caminoLibre(Posicion desde, Posicion hacia) const {
+        int difFila = hacia.fila - desde.fila;
+        int difCol = hacia.col - desde.col;
+        int pasoF = (difFila == 0) ? 0 : (difFila > 0 ? 1 : -1);
+        int pasoC = (difCol == 0) ? 0 : (difCol > 0 ? 1 : -1);
 
-        Posicion actual = origen;
+        Posicion actual = desde;
         while (true) {
-            actual = actual + std::make_pair(stepF, stepC);
-            if (actual == destino) break;
+            actual = actual + std::make_pair(pasoF, pasoC);
+            if (actual == hacia) break;
             if (hayPieza(actual)) return false;
         }
         return true;
@@ -218,13 +203,13 @@ public:
     bool colocar(std::unique_ptr<Pieza> pieza, Posicion p) {
         if (!p.esValida() || hayPieza(p)) return false;
         pieza->setPosicion(p);
-        casillas_[p.fila][p.col] = std::move(pieza);
+        casillas[p.fila][p.col] = std::move(pieza);
         return true;
     }
 
     std::unique_ptr<Pieza> retirar(Posicion p) {
         if (!hayPieza(p)) return nullptr;
-        return std::move(casillas_[p.fila][p.col]);
+        return std::move(casillas[p.fila][p.col]);
     }
 
     void imprimir() const {
@@ -232,8 +217,8 @@ public:
         for (int f = 0; f < 8; ++f) {
             cout << 8 - f << "  ";
             for (int c = 0; c < 8; ++c) {
-                if (casillas_[f][c])
-                    cout << casillas_[f][c]->simbolo() << " ";
+                if (casillas[f][c])
+                    cout << casillas[f][c]->simbolo() << " ";
                 else
                     cout << ". ";
             }
@@ -243,84 +228,78 @@ public:
     }
 };
 
-// ============================================================
-// MOVIMIENTOS DE CADA PIEZA
-// ============================================================
-bool Peon::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida()) return false;
-    int dir = (color_ == Color::Blanco) ? -1 : 1; // blancas van hacia arriba
-    int df = destino.fila - origen.fila;
-    int dc = std::abs(destino.col - origen.col);
+// movimientos
+bool Peon::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida()) return false;
+    int direccion = (color_ == Color::Blanco) ? -1 : 1;
+    int difFila = hacia.fila - desde.fila;
+    int difCol = std::abs(hacia.col - desde.col);
 
-    // avanza 1
-    if (dc == 0 && df == dir && !tablero.hayPieza(destino)) return true;
+    // una casilla
+    if (difCol == 0 && difFila == direccion && !tab.hayPieza(hacia)) return true;
 
-    // avanza 2 desde inicio
-    if (dc == 0 && df == 2 * dir && !seMovio_ && !tablero.hayPieza(destino) &&
-        !tablero.hayPieza(Posicion(origen.fila + dir, origen.col))) return true;
+    // dos casillas al inicio
+    if (difCol == 0 && difFila == 2 * direccion && !yaSeMovio && !tab.hayPieza(hacia) &&
+        !tab.hayPieza(Posicion(desde.fila + direccion, desde.col))) return true;
 
-    // captura en diagonal
-    if (dc == 1 && df == dir && tablero.hayPieza(destino) && tablero.colorEn(destino) != color_) return true;
+    // captura
+    if (difCol == 1 && difFila == direccion && tab.hayPieza(hacia) && tab.colorEn(hacia) != color_) return true;
 
     return false;
 }
 
-bool Torre::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida() || origen == destino) return false;
-    if (origen.fila != destino.fila && origen.col != destino.col) return false;
-    return tablero.caminoLibre(origen, destino);
+bool Torre::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida() || desde == hacia) return false;
+    if (desde.fila != hacia.fila && desde.col != hacia.col) return false;
+    return tab.caminoLibre(desde, hacia);
 }
 
-bool Caballo::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida()) return false;
-    int df = std::abs(destino.fila - origen.fila);
-    int dc = std::abs(destino.col - origen.col);
-    return (df == 2 && dc == 1) || (df == 1 && dc == 2);
+bool Caballo::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida()) return false;
+    int difFila = std::abs(hacia.fila - desde.fila);
+    int difCol = std::abs(hacia.col - desde.col);
+    return (difFila == 2 && difCol == 1) || (difFila == 1 && difCol == 2);
 }
 
-bool Alfil::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida() || origen == destino) return false;
-    if (std::abs(destino.fila - origen.fila) != std::abs(destino.col - origen.col)) return false;
-    return tablero.caminoLibre(origen, destino);
+bool Alfil::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida() || desde == hacia) return false;
+    if (std::abs(hacia.fila - desde.fila) != std::abs(hacia.col - desde.col)) return false;
+    return tab.caminoLibre(desde, hacia);
 }
 
-bool Reina::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida() || origen == destino) return false;
-    bool recto = (origen.fila == destino.fila || origen.col == destino.col);
-    bool diagonal = std::abs(destino.fila - origen.fila) == std::abs(destino.col - origen.col);
+bool Reina::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida() || desde == hacia) return false;
+    bool recto = (desde.fila == hacia.fila || desde.col == hacia.col);
+    bool diagonal = std::abs(hacia.fila - desde.fila) == std::abs(hacia.col - desde.col);
     if (!recto && !diagonal) return false;
-    return tablero.caminoLibre(origen, destino);
+    return tab.caminoLibre(desde, hacia);
 }
 
-bool Rey::movimientoValido(Posicion origen, Posicion destino, const Tablero& tablero) const {
-    if (!destino.esValida() || origen == destino) return false;
-    int df = std::abs(destino.fila - origen.fila);
-    int dc = std::abs(destino.col - origen.col);
-    return df <= 1 && dc <= 1;
+bool Rey::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const {
+    if (!hacia.esValida() || desde == hacia) return false;
+    int difFila = std::abs(hacia.fila - desde.fila);
+    int difCol = std::abs(hacia.col - desde.col);
+    return difFila <= 1 && difCol <= 1;
 }
 
-// ============================================================
-// PARTIDA
-// Controla turnos, jaque y mate
-// ============================================================
+// la partida
 class Partida {
 private:
-    Tablero tablero_;
-    Color turno_ = Color::Blanco;
-    bool terminada_ = false;
-    string ganador_;
+    Tablero tablero;
+    Color turno = Color::Blanco;
+    bool terminada = false;
+    string ganador;
 
 public:
-    Partida() { tablero_.inicializar(); }
+    Partida() { tablero.inicializar(); }
 
-    // ¿El rey de ese color está en jaque?
     bool estaEnJaque(Color color) const {
         Posicion posRey(-1, -1);
         for (int f = 0; f < 8; ++f) {
             for (int c = 0; c < 8; ++c) {
                 Posicion p(f, c);
-                if (tablero_.hayPieza(p) && tablero_.piezaEn(p)->nombre() == "Rey" &&
-                    tablero_.colorEn(p) == color) {
+                if (tablero.hayPieza(p) && tablero.piezaEn(p)->nombre() == "Rey" &&
+                    tablero.colorEn(p) == color) {
                     posRey = p;
                     break;
                 }
@@ -333,8 +312,8 @@ public:
         for (int f = 0; f < 8; ++f) {
             for (int c = 0; c < 8; ++c) {
                 Posicion p(f, c);
-                if (tablero_.hayPieza(p) && tablero_.colorEn(p) == enemigo) {
-                    if (tablero_.piezaEn(p)->movimientoValido(p, posRey, tablero_))
+                if (tablero.hayPieza(p) && tablero.colorEn(p) == enemigo) {
+                    if (tablero.piezaEn(p)->movimientoValido(p, posRey, tablero))
                         return true;
                 }
             }
@@ -342,33 +321,30 @@ public:
         return false;
     }
 
-    // ¿Es jaque mate?
     bool esJaqueMate(Color color) {
         if (!estaEnJaque(color)) return false;
 
         for (int f = 0; f < 8; ++f) {
             for (int c = 0; c < 8; ++c) {
                 Posicion orig(f, c);
-                if (!tablero_.hayPieza(orig) || tablero_.colorEn(orig) != color) continue;
+                if (!tablero.hayPieza(orig) || tablero.colorEn(orig) != color) continue;
 
                 for (int df = 0; df < 8; ++df) {
                     for (int dc = 0; dc < 8; ++dc) {
                         Posicion dest(df, dc);
                         if (orig == dest) continue;
-                        if (!tablero_.piezaEn(orig)->movimientoValido(orig, dest, tablero_)) continue;
+                        if (!tablero.piezaEn(orig)->movimientoValido(orig, dest, tablero)) continue;
 
-                        // simula el movimiento
-                        auto capturada = tablero_.retirar(dest);
-                        auto pieza = tablero_.retirar(orig);
-                        tablero_.colocar(std::move(pieza), dest);
+                        auto capturada = tablero.retirar(dest);
+                        auto pieza = tablero.retirar(orig);
+                        tablero.colocar(std::move(pieza), dest);
 
                         bool sigueEnJaque = estaEnJaque(color);
 
-                        // regresa todo a como estaba
-                        auto p = tablero_.retirar(dest);
-                        tablero_.colocar(std::move(p), orig);
+                        auto p = tablero.retirar(dest);
+                        tablero.colocar(std::move(p), orig);
                         if (capturada)
-                            tablero_.colocar(std::move(capturada), dest);
+                            tablero.colocar(std::move(capturada), dest);
 
                         if (!sigueEnJaque) return false;
                     }
@@ -378,98 +354,97 @@ public:
         return true;
     }
 
-    // El juego principal
     void jugar() {
         string entrada;
-        cout << "=== AJEDREZ · CHECKMATE (POO) ===\n";
-        cout << "Entrada: e2e4\n";
-        cout << "Comando: rendirse\n\n";
+        cout << "=== AJEDREZ ===\n";
+        cout << "escribe la jugada tipo e2e4\n";
+        cout << "o rendirse para salir\n\n";
 
-        while (!terminada_) {
-            tablero_.imprimir();
-            cout << "\nTurno: " << (turno_ == Color::Blanco ? "Blancas" : "Negras") << "\n";
+        while (!terminada) {
+            tablero.imprimir();
+
+            // uso de format (lo vimos en clase)
+            string turnoTexto = (turno == Color::Blanco) ? "Blancas" : "Negras";
+            cout << format("\nTurno: {}\n", turnoTexto);
             cout << "Jugada > ";
             std::getline(std::cin, entrada);
 
+            // quita espacios
             entrada.erase(std::remove_if(entrada.begin(), entrada.end(), ::isspace), entrada.end());
             if (entrada.empty()) continue;
 
             if (entrada == "rendirse" || entrada == "abandonar") {
-                ganador_ = (turno_ == Color::Blanco) ? "Negras" : "Blancas";
-                terminada_ = true;
-                cout << ganador_ << " ganan por abandono.\n";
+                ganador = (turno == Color::Blanco) ? "Negras" : "Blancas";
+                terminada = true;
+                cout << format("{} ganan por abandono\n", ganador);
                 break;
             }
 
             if (entrada.size() != 4) {
-                cout << "Formato inválido. Ejemplo: e2e4\n";
+                cout << "formato mal, ejemplo e2e4\n";
                 continue;
             }
 
-            Posicion origen = Posicion::desdeNotacion(entrada.substr(0, 2));
-            Posicion destino = Posicion::desdeNotacion(entrada.substr(2, 2));
+            Posicion desde = Posicion::desdeNotacion(entrada.substr(0, 2));
+            Posicion hacia = Posicion::desdeNotacion(entrada.substr(2, 2));
 
-            if (!origen.esValida() || !destino.esValida()) {
-                cout << "Casillas inválidas.\n";
+            if (!desde.esValida() || !hacia.esValida()) {
+                cout << "casilla invalida\n";
                 continue;
             }
 
-            if (!tablero_.hayPieza(origen) || tablero_.colorEn(origen) != turno_) {
-                cout << "No es tu pieza.\n";
+            if (!tablero.hayPieza(desde) || tablero.colorEn(desde) != turno) {
+                cout << "no es tu pieza\n";
                 continue;
             }
 
-            // No capturar pieza propia
-            if (tablero_.hayPieza(destino) && tablero_.colorEn(destino) == turno_) {
-                cout << "No puedes capturar tu propia pieza.\n";
+            // no capturar propia
+            if (tablero.hayPieza(hacia) && tablero.colorEn(hacia) == turno) {
+                cout << "no puedes comer tu propia pieza\n";
                 continue;
             }
 
-            Pieza* pieza = tablero_.piezaEn(origen);
-            if (!pieza->movimientoValido(origen, destino, tablero_)) {
-                cout << "Movimiento ilegal.\n";
+            Pieza* pieza = tablero.piezaEn(desde);
+            if (!pieza->movimientoValido(desde, hacia, tablero)) {
+                cout << "movimiento no valido\n";
                 continue;
             }
 
-            // Simula para ver si deja al rey en jaque
-            auto capturada = tablero_.retirar(destino);
-            auto movida = tablero_.retirar(origen);
-            tablero_.colocar(std::move(movida), destino);
+            // prueba si deja en jaque
+            auto capturada = tablero.retirar(hacia);
+            auto movida = tablero.retirar(desde);
+            tablero.colocar(std::move(movida), hacia);
 
-            bool dejaEnJaque = estaEnJaque(turno_);
+            bool dejaEnJaque = estaEnJaque(turno);
 
             if (dejaEnJaque) {
-                auto p = tablero_.retirar(destino);
-                tablero_.colocar(std::move(p), origen);
-                if (capturada) tablero_.colocar(std::move(capturada), destino);
-                cout << "Esa jugada deja a tu rey en jaque.\n";
+                auto p = tablero.retirar(hacia);
+                tablero.colocar(std::move(p), desde);
+                if (capturada) tablero.colocar(std::move(capturada), hacia);
+                cout << "tu rey queda en jaque\n";
                 continue;
             }
 
-            // Cambia de turno
-            turno_ = (turno_ == Color::Blanco) ? Color::Negro : Color::Blanco;
+            // cambia turno
+            turno = (turno == Color::Blanco) ? Color::Negro : Color::Blanco;
 
-            // Revisa jaque o mate al oponente
-            if (estaEnJaque(turno_)) {
-                if (esJaqueMate(turno_)) {
-                    terminada_ = true;
-                    ganador_ = (turno_ == Color::Blanco) ? "Negras" : "Blancas";
-                    cout << "\n¡¡¡ JAQUE MATE !!! Ganan las " << ganador_ << ".\n";
+            if (estaEnJaque(turno)) {
+                if (esJaqueMate(turno)) {
+                    terminada = true;
+                    ganador = (turno == Color::Blanco) ? "Negras" : "Blancas";
+                    cout << format("\njaque mate! ganan las {}\n", ganador);
                 }
                 else {
-                    cout << "¡Jaque!\n";
+                    cout << "jaque!\n";
                 }
             }
         }
 
-        tablero_.imprimir();
-        cout << "\nPartida terminada.\n";
+        tablero.imprimir();
+        cout << "\nfin de la partida\n";
     }
 };
 
-// ============================================================
-// MAIN
-// ============================================================
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -482,19 +457,9 @@ int main() {
     return 0;
 }
 
-// ============================================================
-// EXPLICACIÓN DE VARIABLES (para entender el código)
-// ============================================================
-/*
-o     = origen (casilla de donde sale la pieza)
-d     = destino (casilla a donde quiere ir)
-p     = posición (una casilla cualquiera)
-f     = fila (número de fila 0-7)
-c     = columna (número de columna 0-7)
-df    = diferencia de fila (destino.fila - origen.fila)
-dc    = diferencia de columna (destino.col - origen.col)
-dir   = dirección (1 o -1, según si es blanca o negra)
-stepF = paso en fila (1, -1 o 0)
-stepC = paso en columna (1, -1 o 0)
-os    = ostream (para imprimir con <<)
-*/
+// notas rapidas de variables
+// desde / hacia = casilla de salida y llegada
+// p = posicion
+// f / c = fila y columna
+// difFila / difCol = diferencia de fila y columna
+// pasoF / pasoC = cuanto avanza en cada paso
