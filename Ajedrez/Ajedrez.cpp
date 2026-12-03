@@ -25,8 +25,7 @@ public:
     int fila;
     int col;
 
-    explicit Posicion(int f = -1, int c = -1) : fila(f), col(c) {}
-
+    explicit Posicion(int f = -1, int c = -1) : fila(f), col(c) {}  // f / c = fila y columna
     bool esValida() const { return fila >= 0 && fila < 8 && col >= 0 && col < 8; }
 
     string aNotacion() const {
@@ -46,9 +45,9 @@ public:
 
     bool operator==(const Posicion& otra) const { return fila == otra.fila && col == otra.col; }
     bool operator!=(const Posicion& otra) const { return !(*this == otra); }
-    Posicion operator+(const std::pair<int, int>& d) const { return Posicion(fila + d.first, col + d.second); }
+    Posicion operator+(const std::pair<int, int>& d) const { return Posicion(fila + d.first, col + d.second); }  
 
-    friend ostream& operator<<(ostream& os, const Posicion& p) {
+    friend ostream& operator<<(ostream& os, const Posicion& p) {  // p = posicion
         return os << p.aNotacion();
     }
 };
@@ -57,7 +56,7 @@ enum class Color { Blanco, Negro };
 
 class Tablero;
 
-// clase base de las piezas
+// clase padre 
 class Pieza {
 protected:
     Color color_;
@@ -75,7 +74,7 @@ public:
 
     virtual string simbolo() const = 0;
     virtual string nombre() const = 0;
-    virtual bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const = 0;
+    virtual bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const = 0;  // desde / hacia = casilla de salida y llegada
 
     static int piezasVivas;
 };
@@ -129,7 +128,7 @@ public:
     bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
-// el tablero
+//tablero
 class Tablero {
 private:
     std::array<std::array<std::unique_ptr<Pieza>, 8>, 8> casillas;
@@ -142,13 +141,13 @@ public:
             for (auto& casilla : fila)
                 casilla.reset();
 
-        // peones
+        //peones
         for (int c = 0; c < 8; ++c) {
             casillas[1][c] = std::make_unique<Peon>(Color::Negro, Posicion(1, c));
             casillas[6][c] = std::make_unique<Peon>(Color::Blanco, Posicion(6, c));
         }
 
-        // negras arriba
+        //piezas negras arriba
         casillas[0][0] = std::make_unique<Torre>(Color::Negro, Posicion(0, 0));
         casillas[0][1] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 1));
         casillas[0][2] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 2));
@@ -158,7 +157,7 @@ public:
         casillas[0][6] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 6));
         casillas[0][7] = std::make_unique<Torre>(Color::Negro, Posicion(0, 7));
 
-        // blancas abajo
+        //piezas blancas abajo
         casillas[7][0] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 0));
         casillas[7][1] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 1));
         casillas[7][2] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 2));
@@ -186,9 +185,9 @@ public:
 
     // mira si el camino esta libre
     bool caminoLibre(Posicion desde, Posicion hacia) const {
-        int difFila = hacia.fila - desde.fila;
+        int difFila = hacia.fila - desde.fila;  // difFila / difCol = diferencia de fila y columna
         int difCol = hacia.col - desde.col;
-        int pasoF = (difFila == 0) ? 0 : (difFila > 0 ? 1 : -1);
+        int pasoF = (difFila == 0) ? 0 : (difFila > 0 ? 1 : -1);  // pasoF / pasoC = cuanto avanza en cada paso
         int pasoC = (difCol == 0) ? 0 : (difCol > 0 ? 1 : -1);
 
         Posicion actual = desde;
@@ -282,7 +281,7 @@ bool Rey::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) c
     return difFila <= 1 && difCol <= 1;
 }
 
-// la partida
+//partida
 class Partida {
 private:
     Tablero tablero;
@@ -356,20 +355,20 @@ public:
 
     void jugar() {
         string entrada;
-        cout << "=== AJEDREZ ===\n";
+        cout << "      AJEDREZ \n";
         cout << "escribe la jugada tipo e2e4\n";
         cout << "o rendirse para salir\n\n";
 
         while (!terminada) {
             tablero.imprimir();
 
-            // uso de format (lo vimos en clase)
+            //format
             string turnoTexto = (turno == Color::Blanco) ? "Blancas" : "Negras";
             cout << format("\nTurno: {}\n", turnoTexto);
             cout << "Jugada > ";
             std::getline(std::cin, entrada);
 
-            // quita espacios
+            //quita espacios
             entrada.erase(std::remove_if(entrada.begin(), entrada.end(), ::isspace), entrada.end());
             if (entrada.empty()) continue;
 
@@ -456,10 +455,3 @@ int main() {
 
     return 0;
 }
-
-// notas rapidas de variables
-// desde / hacia = casilla de salida y llegada
-// p = posicion
-// f / c = fila y columna
-// difFila / difCol = diferencia de fila y columna
-// pasoF / pasoC = cuanto avanza en cada paso
