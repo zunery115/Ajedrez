@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <vector>
 #include <format>
 
 #ifdef _WIN32
@@ -11,6 +12,7 @@ using std::cout;
 using std::endl;
 using std::format;
 using std::cin;
+using std::vector;
 
 // posicion de una casilla
 class Posicion
@@ -36,7 +38,7 @@ public:
         return string(1, 'a' + this->columna) + std::to_string(8 - this->fila);
     }
 
-    // posicion
+    // posicion 7w7
     static Posicion desdeNotacion(string texto)
     {
         if (texto.size() < 2) return Posicion();
@@ -49,7 +51,7 @@ public:
     }
 };
 
-// clase padre de las piezas
+// clase padre de las piezas, no se fue por leche 
 class Pieza
 {
 protected:
@@ -78,10 +80,10 @@ public:
 
     virtual string simbolo() { return "?"; }
     virtual string nombre() { return "Pieza"; }
-    virtual bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8]) { return false; }
+    virtual bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero) { return false; }
 };
 
-// peon
+// peon carne de cañon 
 class Peon : public Pieza
 {
 public:
@@ -95,7 +97,7 @@ public:
 
     string nombre() { return "Peon"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         int direccion = (this->color == "blanco") ? -1 : 1;
         int diferenciaFila = hacia.fila - desde.fila;
@@ -120,7 +122,7 @@ public:
     }
 };
 
-// torre
+// torre pero no gemelas 
 class Torre : public Pieza
 {
 public:
@@ -134,7 +136,7 @@ public:
 
     string nombre() { return "Torre"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         if (desde.fila != hacia.fila && desde.columna != hacia.columna) return false;
 
@@ -157,7 +159,7 @@ public:
     }
 };
 
-// caballo
+// caballo, umamusume referencia :v
 class Caballo : public Pieza
 {
 public:
@@ -171,11 +173,11 @@ public:
 
     string nombre() { return "Caballo"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         int diferenciaFila = std::abs(hacia.fila - desde.fila);
         int diferenciaCol = std::abs(hacia.columna - desde.columna);
-        return (diferenciaFila == 2 && diferenciaCol == 1) || (diferenciaFila == 1 && diferenciaCol == 2); // en L
+        return (diferenciaFila == 2 && diferenciaCol == 1) || (diferenciaFila == 1 && diferenciaCol == 2);
     }
 };
 
@@ -193,7 +195,7 @@ public:
 
     string nombre() { return "Alfil"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         if (std::abs(hacia.fila - desde.fila) != std::abs(hacia.columna - desde.columna)) return false;
 
@@ -211,7 +213,7 @@ public:
     }
 };
 
-// reina
+// reina lo top global 
 class Reina : public Pieza
 {
 public:
@@ -225,7 +227,7 @@ public:
 
     string nombre() { return "Reina"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         bool recto = (desde.fila == hacia.fila || desde.columna == hacia.columna);
         bool diagonal = std::abs(hacia.fila - desde.fila) == std::abs(hacia.columna - desde.columna);
@@ -249,7 +251,7 @@ public:
     }
 };
 
-// rey
+// rey, pero jamas el suyo qwq
 class Rey : public Pieza
 {
 public:
@@ -263,11 +265,11 @@ public:
 
     string nombre() { return "Rey"; }
 
-    bool puedeMover(Posicion desde, Posicion hacia, Pieza* tablero[8][8])
+    bool puedeMover(Posicion desde, Posicion hacia, vector<vector<Pieza*>>& tablero)
     {
         int diferenciaFila = std::abs(hacia.fila - desde.fila);
         int diferenciaCol = std::abs(hacia.columna - desde.columna);
-        return diferenciaFila <= 1 && diferenciaCol <= 1; // una casilla
+        return diferenciaFila <= 1 && diferenciaCol <= 1;
     }
 };
 
@@ -275,17 +277,20 @@ public:
 class Tablero
 {
 public:
-    Pieza* casillas[8][8];
+    vector<vector<Pieza*>> casillas;
     string femboy = "femboy";
 
     Tablero()
     {
+        // tablero 8x8
+        casillas.resize(8);
         for (int fila = 0; fila < 8; fila++)
-            for (int columna = 0; columna < 8; columna++)
-                this->casillas[fila][columna] = 0;
+        {
+            casillas[fila].resize(8, 0);
+        }
     }
 
-    void inicializar()
+    void inicializar() // inicializa todo (que dios nos ampare)
     {
         // peones
         for (int columna = 0; columna < 8; columna++)
@@ -294,7 +299,7 @@ public:
             this->casillas[6][columna] = new Peon("blanco", 6, columna);
         }
 
-        // piezas negras D:
+        // piezas negras D: ni---
         this->casillas[0][0] = new Torre("negro", 0, 0);
         this->casillas[0][1] = new Caballo("negro", 0, 1);
         this->casillas[0][2] = new Alfil("negro", 0, 2);
@@ -333,7 +338,7 @@ public:
         cout << "   a b c d e f g h\n";
     }
 
-    // revisa si el rey esta en jaque
+    // revisa si el rey esta sufriendo (jaque)
     bool estaEnJaque(string color)
     {
         int reyFila = -1, reyColumna = -1;
@@ -365,7 +370,7 @@ public:
         return false;
     }
 
-    // hay forma de salir del jaque ? 
+    // forma de salir del jaque ? uwu
     bool tieneMovimientoValido(string color)
     {
         bool encontro = false;
@@ -417,7 +422,7 @@ public:
 
 int main()
 {
-#ifdef _WIN32
+#ifdef _WIN32 //para las piezas bonitas yei
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
@@ -428,7 +433,7 @@ int main()
     string turno = "blanco";
     bool terminada = false;
     string ganador = "";
-    string femboy = tablero.femboy;
+    string femboy = tablero.femboy; // porque sí
 
     cout << "AJEDREZ" << endl;
     cout << "Escribe la jugada tipo e2e4" << endl;
@@ -443,13 +448,15 @@ int main()
         string entrada;
         getline(cin, entrada);
 
-        // quita espacios
+        // quita espacios (la gente escribe raro)
         string limpia = "";
         for (char caracter : entrada)
         {
             if (caracter != ' ') limpia += caracter;
         }
         entrada = limpia;
+
+        bool jugadaValida = true;
 
         if (entrada == "rendirse")
         {
@@ -465,83 +472,96 @@ int main()
         if (entrada.size() != 4)
         {
             cout << "formato mal, ejemplo e2e4" << endl;
-            continue;
+            jugadaValida = false;
         }
 
-        Posicion desde = Posicion::desdeNotacion(entrada.substr(0, 2));
-        Posicion hacia = Posicion::desdeNotacion(entrada.substr(2, 2));
-
-        if (!desde.esValida() || !hacia.esValida())
+        if (jugadaValida)
         {
-            cout << "casilla invalida" << endl;
-            continue;
-        }
+            Posicion desde = Posicion::desdeNotacion(entrada.substr(0, 2));
+            Posicion hacia = Posicion::desdeNotacion(entrada.substr(2, 2));
 
-        Pieza* pieza = tablero.casillas[desde.fila][desde.columna];
-        if (!pieza || pieza->getColor() != turno)
-        {
-            cout << "no es tu pieza" << endl;
-            continue;
-        }
-
-        // no comer pieza propia
-        if (tablero.casillas[hacia.fila][hacia.columna] &&
-            tablero.casillas[hacia.fila][hacia.columna]->getColor() == turno)
-        {
-            cout << "no puedes comer tu propia pieza" << endl;
-            continue;
-        }
-
-        if (!pieza->puedeMover(desde, hacia, tablero.casillas))
-        {
-            cout << "movimiento no valido" << endl;
-            continue;
-        }
-
-        // deja en jaque 
-        Pieza* comida = tablero.casillas[hacia.fila][hacia.columna];
-        tablero.casillas[hacia.fila][hacia.columna] = pieza;
-        tablero.casillas[desde.fila][desde.columna] = 0;
-
-        bool dejaEnJaque = tablero.estaEnJaque(turno);
-
-        // deshace el movimiento
-        tablero.casillas[desde.fila][desde.columna] = pieza;
-        tablero.casillas[hacia.fila][hacia.columna] = comida;
-
-        if (dejaEnJaque)
-        {
-            cout << "tu rey queda en jaque" << endl;
-            continue;
-        }
-
-        delete tablero.casillas[hacia.fila][hacia.columna];
-        tablero.casillas[hacia.fila][hacia.columna] = pieza;
-        tablero.casillas[desde.fila][desde.columna] = 0;
-        pieza->setPos(hacia.fila, hacia.columna);
-
-        // cambia turno
-        if (turno == "blanco")
-            turno = "negro";
-        else
-            turno = "blanco";
-
-        // revisa jaque y jaque mate
-        if (tablero.estaEnJaque(turno))
-        {
-            if (!tablero.tieneMovimientoValido(turno))
+            if (!desde.esValida() || !hacia.esValida())
             {
-                terminada = true;
-                if (turno == "blanco")
-                    ganador = "Negras";
-                else
-                    ganador = "Blancas";
-
-                cout << format("jaque mate! ganan las {}\n", ganador);
+                cout << "casilla invalida" << endl;
+                jugadaValida = false;
             }
-            else
+
+            if (jugadaValida)
             {
-                cout << "jaque!" << endl;
+                Pieza* pieza = tablero.casillas[desde.fila][desde.columna];
+                if (!pieza || pieza->getColor() != turno)
+                {
+                    cout << "no es tu pieza" << endl; //(ni lo intentes) te dije que es mi pieza leo
+                    jugadaValida = false;
+                }
+
+                // no comer pieza propia, canibal 
+                if (jugadaValida && tablero.casillas[hacia.fila][hacia.columna] &&
+                    tablero.casillas[hacia.fila][hacia.columna]->getColor() == turno)
+                {
+                    cout << "no puedes comer tu propia pieza" << endl;
+                    jugadaValida = false;
+                }
+
+                if (jugadaValida && !pieza->puedeMover(desde, hacia, tablero.casillas))
+                {
+                    cout << "movimiento no valido" << endl;
+                    jugadaValida = false;
+                }
+
+                if (jugadaValida)
+                {
+                    // deja en jaque?
+                    Pieza* comida = tablero.casillas[hacia.fila][hacia.columna];
+                    tablero.casillas[hacia.fila][hacia.columna] = pieza;
+                    tablero.casillas[desde.fila][desde.columna] = 0;
+
+                    bool dejaEnJaque = tablero.estaEnJaque(turno);
+
+                    // deshace el movimiento
+                    tablero.casillas[desde.fila][desde.columna] = pieza;
+                    tablero.casillas[hacia.fila][hacia.columna] = comida;
+
+                    if (dejaEnJaque)
+                    {
+                        cout << "tu rey queda en jaque" << endl;
+                        jugadaValida = false;
+                    }
+
+                    if (jugadaValida)
+                    {
+                        // movimiento 
+                        delete tablero.casillas[hacia.fila][hacia.columna];
+                        tablero.casillas[hacia.fila][hacia.columna] = pieza;
+                        tablero.casillas[desde.fila][desde.columna] = 0;
+                        pieza->setPos(hacia.fila, hacia.columna);
+
+                        // cambia turno (ahora te toca sufrir)
+                        if (turno == "blanco")
+                            turno = "negro";
+                        else
+                            turno = "blanco";
+
+                        // revisa jaque y jaque mate, libertad de este codigo 
+                        if (tablero.estaEnJaque(turno))
+                        {
+                            if (!tablero.tieneMovimientoValido(turno))
+                            {
+                                terminada = true;
+                                if (turno == "blanco")
+                                    ganador = "Negras";
+                                else
+                                    ganador = "Blancas";
+
+                                cout << format("jaque mate! ganan las {}\n", ganador);
+                            }
+                            else
+                            {
+                                cout << "jaque!" << endl;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
