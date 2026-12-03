@@ -128,7 +128,7 @@ public:
     bool movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) const override;
 };
 
-//tablero
+// tablero
 class Tablero {
 private:
     std::array<std::array<std::unique_ptr<Pieza>, 8>, 8> casillas;
@@ -141,13 +141,13 @@ public:
             for (auto& casilla : fila)
                 casilla.reset();
 
-        //peones
+        // peones
         for (int c = 0; c < 8; ++c) {
             casillas[1][c] = std::make_unique<Peon>(Color::Negro, Posicion(1, c));
             casillas[6][c] = std::make_unique<Peon>(Color::Blanco, Posicion(6, c));
         }
 
-        //piezas negras arriba
+        // piezas negras arriba
         casillas[0][0] = std::make_unique<Torre>(Color::Negro, Posicion(0, 0));
         casillas[0][1] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 1));
         casillas[0][2] = std::make_unique<Alfil>(Color::Negro, Posicion(0, 2));
@@ -157,7 +157,7 @@ public:
         casillas[0][6] = std::make_unique<Caballo>(Color::Negro, Posicion(0, 6));
         casillas[0][7] = std::make_unique<Torre>(Color::Negro, Posicion(0, 7));
 
-        //piezas blancas abajo
+        // piezas blancas abajo
         casillas[7][0] = std::make_unique<Torre>(Color::Blanco, Posicion(7, 0));
         casillas[7][1] = std::make_unique<Caballo>(Color::Blanco, Posicion(7, 1));
         casillas[7][2] = std::make_unique<Alfil>(Color::Blanco, Posicion(7, 2));
@@ -281,7 +281,7 @@ bool Rey::movimientoValido(Posicion desde, Posicion hacia, const Tablero& tab) c
     return difFila <= 1 && difCol <= 1;
 }
 
-//partida
+// partida
 class Partida {
 private:
     Tablero tablero;
@@ -362,13 +362,13 @@ public:
         while (!terminada) {
             tablero.imprimir();
 
-            //format
+            // format
             string turnoTexto = (turno == Color::Blanco) ? "Blancas" : "Negras";
             cout << format("\nTurno: {}\n", turnoTexto);
             cout << "Jugada > ";
             std::getline(std::cin, entrada);
 
-            //quita espacios
+            // quita espacios
             entrada.erase(std::remove_if(entrada.begin(), entrada.end(), ::isspace), entrada.end());
             if (entrada.empty()) continue;
 
